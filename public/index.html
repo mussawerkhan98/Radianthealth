@@ -582,7 +582,8 @@
     }
 
     // ---- Departments ----
-    API.get('/api/departments').then(depts => {
+    const deptsP = API.get('/api/departments');
+    deptsP.then(depts => {
       if (depts.length) setAll('[data-dept-count]', String(depts.length));
       const allLink = document.getElementById('deptAllLink');
       if (depts.length) allLink.innerHTML = `View all ${depts.length} ${arrow}`;
@@ -591,7 +592,7 @@
       if (!depts.length) { feature.innerHTML = '<div class="empty-state">Departments will appear here soon.</div>'; return; }
 
       // Physiotherapy links follow the department's current address (it changes if renamed in Admin).
-      const physio = depts.find(d => d.icon === 'physio') || depts.find(d => /physio/i.test(d.name));
+      const physio = findPhysioDept(depts);
       if (physio) document.querySelectorAll('[data-physio-link]').forEach(a => {
         const kind = a.dataset.physioLink;
         a.href = kind === 'page' ? LINKS.department(physio)
@@ -624,8 +625,8 @@
     });
 
     // ---- Doctors + live availability ----
-    Promise.all([API.get('/api/team'), settingsP]).then(async ([team, s]) => {
-      const docs = team.doctors || [];
+    Promise.all([API.get('/api/team'), settingsP, deptsP.catch(() => [])]).then(async ([team, s, depts]) => {
+      const docs = sortDoctors(team.doctors || [], depts);
       if (docs.length) setAll('[data-doc-count]', String(docs.length));
       const grid = document.getElementById('doctorGrid');
       if (!docs.length) {

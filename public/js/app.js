@@ -236,6 +236,17 @@ function bookableVisits(d, settings) {
   ].filter(Boolean);
 }
 
+// The physiotherapy department, also after it's renamed in Admin.
+const findPhysioDept = depts => depts.find(d => d.icon === 'physio') || depts.find(d => /physio/i.test(d.name));
+
+// Physiotherapy doctors first, then others who do home visits, then everyone
+// else. The order within each group stays as it was.
+function sortDoctors(doctors, depts) {
+  const physio = findPhysioDept(depts || []);
+  const rank = d => physio && d.departmentId === physio.id ? 0 : d.offersHomeVisit ? 1 : 2;
+  return [0, 1, 2].flatMap(r => doctors.filter(d => rank(d) === r));
+}
+
 // Link that opens a WhatsApp chat with the clinic, with the message already typed.
 function whatsappHref(settings, text) {
   const wa = String((settings && settings.whatsapp) || '971543397906').replace(/\D/g, '');

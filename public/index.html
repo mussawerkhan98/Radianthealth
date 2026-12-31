@@ -548,7 +548,7 @@
       document.getElementById('insightsGrid').innerHTML = posts.map(p => {
         const href = '/blog/' + encodeURIComponent(p.slug);
         return `<article class="bl-card">
-          <a class="bl-card-img" href="${href}" tabindex="-1" aria-hidden="true">${p.coverUrl ? `<img src="${esc(p.coverUrl)}" alt="" loading="lazy">` : ''}</a>
+          <a class="bl-card-img" href="${href}" tabindex="-1" aria-label="${esc(p.title)}">${p.coverUrl ? `<img src="${esc(p.coverUrl)}" alt="" loading="lazy">` : ''}</a>
           <div class="bl-card-body">
             <div class="bl-meta">${p.category ? `<span class="bl-cat">${esc(p.category)}</span>` : ''}<span><svg width="14" height="14"><use href="#i-clock"/></svg>${p.readMinutes} min read</span></div>
             <h3 class="bl-card-title"><a href="${href}">${esc(p.title)}</a></h3>

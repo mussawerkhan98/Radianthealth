@@ -219,7 +219,7 @@ ${body}
   function card(p, { big } = {}) {
     const href = `/blog/${encodeURIComponent(p.slug)}`;
     return `<article class="bl-card${big ? ' bl-card-big' : ''}">
-  <a class="bl-card-img" href="${href}" tabindex="-1" aria-hidden="true">${p.coverUrl
+  <a class="bl-card-img" href="${href}" tabindex="-1" aria-label="${esc(p.title)}">${p.coverUrl
     ? `<img src="${esc(p.coverUrl)}" alt="" loading="lazy">`
     : '<span class="bl-card-ph"><svg width="34" height="34"><use href="#b-leaf"/></svg></span>'}</a>
   <div class="bl-card-body">

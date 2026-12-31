@@ -1077,8 +1077,16 @@ textarea.cms-md { border-radius: 0 0 12px 12px !important; font-family: ui-monos
   body.fab-typing .fab-stack { opacity: 0; visibility: hidden; }
 }
 @media (max-width: 760px) {
-  /* Sit above the bottom action bar; the page already has padding for the bar itself. */
-  body.has-dock .fab-stack { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
+  /* Pages with the bottom bar: WhatsApp and Call are in the bar, so nothing floats
+     over the content, and the page already has padding for the bar itself. */
+  body.has-dock .fab-stack { display: none; }
+  body.has-dock.has-fab footer.site-footer { padding-bottom: 1.6rem; }
+  .m-dock-actions.has-call { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; }
+  .m-dock-actions .call { background: linear-gradient(135deg, var(--navy), var(--navy-deep)); }
+}
+/* Very narrow phones: drop the icons beside the text so all three buttons fit. */
+@media (max-width: 359.98px) {
+  .m-dock-actions.has-call a:not(.call) svg { display: none; }
 }
 @media print { .fab-stack { display: none; } }
 

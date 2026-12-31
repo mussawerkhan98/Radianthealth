@@ -767,6 +767,8 @@ body[data-page="home"] { background: var(--surface); }
 
 /* Visit */
 .sx-visit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1rem; align-items: stretch; }
+/* No map to show: the contact card on its own. */
+.sx-visit.no-map { grid-template-columns: minmax(0, 680px); justify-content: center; }
 .sx-visit-card { display: flex; flex-direction: column; gap: 0.7rem; padding: 1.4rem; background: #fff; border: 1px solid var(--line); border-radius: 24px; }
 .sx-visit-head { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 0.4rem; }
 .sx-visit-head b { display: block; font-size: 1.15rem; color: #0F172A; }
@@ -783,6 +785,7 @@ a.sx-contact-row:hover { border-color: #BFD3E6; }
 .sx-visit-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: auto; padding-top: 0.5rem; }
 .sx-visit-actions .sx-btn { height: 48px; border-radius: 13px; }
 .sx-map { position: relative; min-height: 340px; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: #E9F1F7; display: flex; }
+.sx-map[hidden] { display: none; }
 .sx-map iframe { width: 100%; min-height: 340px; border: 0; display: block; }
 .sx-map-ph { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 1.5rem; text-align: center; color: var(--muted); font-size: 0.85rem;
   background: linear-gradient(rgba(0, 80, 125, 0.05) 1px, transparent 1px) 0 0 / 36px 36px, linear-gradient(90deg, rgba(0, 80, 125, 0.05) 1px, transparent 1px) 0 0 / 36px 36px, #EDF3F8; }
@@ -805,7 +808,7 @@ a.sx-contact-row:hover { border-color: #BFD3E6; }
   .sx-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .sx-hero-grid, .sx-split, .sx-vault, .sx-visit { grid-template-columns: 1fr; }
+  .sx-hero-grid, .sx-split, .sx-vault, .sx-visit, .sx-visit.no-map { grid-template-columns: 1fr; }
   .sx-hero h1 { max-width: none; }
   .sx-stats, .sx-hub, .sx-hub:not(:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sx-hub > :nth-child(3):last-child { grid-column: 1 / -1; }

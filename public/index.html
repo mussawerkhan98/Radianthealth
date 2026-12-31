@@ -628,6 +628,8 @@
     Promise.all([API.get('/api/team'), settingsP, deptsP.catch(() => [])]).then(async ([team, s, depts]) => {
       const docs = sortDoctors(team.doctors || [], depts);
       if (docs.length) setAll('[data-doc-count]', String(docs.length));
+      // Video bullet: video is set up, switched on, and at least one doctor offers it.
+      document.getElementById('videoBullet').hidden = !(s && s.videoEnabled && docs.some(d => bookableVisits(d, s).includes('video')));
       // Stats card: only the kinds of visit that can be booked right now, e.g. "Home & clinic visits".
       const bookable = new Set(s && s.visits ? docs.flatMap(d => bookableVisits(d, s)) : []);
       const kinds = [['home', 'home'], ['in_person', 'clinic'], ['video', 'video']].filter(([k]) => bookable.has(k)).map(([, label]) => label);
@@ -686,7 +688,7 @@
       document.getElementById('rosterText').textContent = 'Book online in under two minutes';
     });
 
-    // ---- Contact details, map, video availability ----
+    // ---- Contact details and map ----
     settingsP.then(s => {
       if (!s) return;
       if (s.whatsapp) document.querySelectorAll('[data-wa-link]').forEach(a => { a.href = 'https://wa.me/' + encodeURIComponent(s.whatsapp); });
@@ -698,7 +700,6 @@
         document.getElementById('visitEmailText').textContent = s.contactEmail;
         document.getElementById('visitEmail').href = 'mailto:' + s.contactEmail;
       }
-      if (s.videoEnabled && visitOpen(s, 'video')) document.getElementById('videoBullet').hidden = false;
       const loc = s.location;
       const map = document.getElementById('visitMap');
       const showMap = () => { map.hidden = false; document.getElementById('visitBox').classList.remove('no-map'); };

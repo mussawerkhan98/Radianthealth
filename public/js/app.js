@@ -236,6 +236,12 @@ function bookableVisits(d, settings) {
   ].filter(Boolean);
 }
 
+// Link that opens a WhatsApp chat with the clinic, with the message already typed.
+function whatsappHref(settings, text) {
+  const wa = String((settings && settings.whatsapp) || '971543397906').replace(/\D/g, '');
+  return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+}
+
 // "Book" button for a doctor, or a WhatsApp one while they can't be booked online.
 function doctorBookButton(d, settings, { cls = 'sx-btn-blue', label = 'Book Visit', waLabel = 'WhatsApp us', icon = '' } = {}) {
   const types = bookableVisits(d, settings);
@@ -244,9 +250,8 @@ function doctorBookButton(d, settings, { cls = 'sx-btn-blue', label = 'Book Visi
     const visit = types.includes('in_person') ? '' : '&visit=' + types[0];
     return `<a href="/book?doctor=${encodeURIComponent(d.id)}${visit}" class="sx-btn ${cls}">${icon}${label}</a>`;
   }
-  const wa = String((settings && settings.whatsapp) || '971543397906').replace(/\D/g, '');
-  const text = encodeURIComponent(`Hello Radiant Health Alliance, I'd like to book an appointment with ${String(d.name).trim()}.`);
-  return `<a href="https://wa.me/${wa}?text=${text}" target="_blank" rel="noopener" class="sx-btn ${cls.replace(/sx-btn-(blue|bronze)/, 'sx-btn-wa')}" aria-label="${waLabel} to book with ${CMS.esc(d.name)}">${waLabel}</a>`;
+  const href = whatsappHref(settings, `Hello Radiant Health Alliance, I'd like to book an appointment with ${String(d.name).trim()}.`);
+  return `<a href="${href}" target="_blank" rel="noopener" class="sx-btn ${cls.replace(/sx-btn-(blue|bronze)/, 'sx-btn-wa')}" aria-label="${waLabel} to book with ${CMS.esc(d.name)}">${waLabel}</a>`;
 }
 
 // Round Call + WhatsApp buttons, bottom-right of public pages.

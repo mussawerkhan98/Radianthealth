@@ -106,7 +106,7 @@
       ? `<p class="sx-profile-hours">${icon('i-clock', 15)}Available ${daysText(p.workingDays)}, ${t12(p.workingHours.start)} – ${t12(p.workingHours.end)}</p>` : '';
     head.innerHTML = `
       <div class="sx-profile-head">
-        <div class="sx-profile-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}">` : `<span class="initials">${esc(initialsOf(p.name))}</span>`}</div>
+        <div class="sx-profile-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="initials">${esc(initialsOf(p.name))}</span>`}</div>
         <div>
           <span class="sx-eyebrow">${type === 'doctor' ? 'Doctor profile' : 'Our team'}</span>
           <h1>${esc(p.name)}</h1>

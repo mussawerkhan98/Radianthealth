@@ -286,6 +286,18 @@ function check(name, cond, extra) {
   const contact = await call('POST', '/api/contact', { name: 'Visitor', email: 'v@example.com', message: 'Hi' });
   check('contact form', contact.status === 200, contact);
 
+  // Guest bookings: name + mobile required, email optional.
+  const gSlots = await call('GET', `/api/doctors/${newDoc.data.id}/slots?date=${tomorrow}`);
+  const guest = (extra, i) => call('POST', '/api/appointments/guest', { name: 'Guest Test', doctorId: newDoc.data.id, date: tomorrow, time: gSlots.data.available[i], ...extra });
+  const gPhone = '04' + String(stamp).slice(-7);
+  const gNo = await guest({ phone: gPhone }, 0);
+  check('guest books without email', gNo.status === 200 && gNo.data.status === 'confirmed' && gNo.data.emailSent === false && !!gNo.data.patientId, gNo);
+  const gYes = await guest({ phone: gPhone, email: `guest.${stamp}@example.com` }, 1);
+  check('guest books with email, same patient', gYes.status === 200 && gYes.data.patientId === gNo.data.patientId, gYes);
+  check('guest bad email rejected', (await guest({ phone: gPhone, email: 'not-an-email' }, 2)).status === 400);
+  check('guest without phone rejected', (await guest({}, 2)).status === 400);
+  check('guest without name rejected', (await guest({ phone: gPhone, name: '' }, 2)).status === 400);
+
   const delDoc = await call('DELETE', `/api/admin/doctors/${newDoc.data.id}`, null, A);
   check('delete doctor', delDoc.status === 200, delDoc);
   const docGone = await call('POST', '/api/login', { email: docEmail, password: 'NewDoctor123!' });

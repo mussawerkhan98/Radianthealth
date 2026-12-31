@@ -42,9 +42,10 @@ async function notifyBooking({ appointment, doctor, patient, departmentName, ski
   const cfg = await transport().catch(() => null);
   if (!cfg) return;
   const when = `${appointment.date} at ${appointment.time}`;
+  const patientEmail = /\.invalid$/i.test(patient.email || '') ? '' : patient.email; // placeholder = no email
   const staffText =
     `New appointment booked\n\n` +
-    `Patient: ${patient.name} (${patient.email}${patient.phone ? ', ' + patient.phone : ''})\n` +
+    `Patient: ${patient.name} (${[patientEmail, patient.phone].filter(Boolean).join(', ')})\n` +
     `Doctor: ${doctor.name}${departmentName ? ' — ' + departmentName : ''}\n` +
     `When: ${when}\n` +
     (appointment.visitType === 'video' ? 'Visit: Video call\n' : '') +

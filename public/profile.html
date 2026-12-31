@@ -67,9 +67,25 @@
     return runs.join(', ');
   }
 
-  function section(title, body) { return body ? `<div class="sx-block profile-section"><h2 class="sx-block-title">${title}</h2>${body}</div>` : ''; }
+  function section(title, body, id) { return body ? `<div class="sx-block profile-section"${id ? ` id="${id}"` : ''}><h2 class="sx-block-title">${title}</h2>${body}</div>` : ''; }
   const ul = arr => arr.length ? `<ul class="sx-bullets">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const paras = t => String(t || '').trim() ? `<div class="sx-prose">${String(t).trim().split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>` : '';
+
+  // Short intro: every line break starts a new paragraph.
+  const bioLines = t => String(t || '').split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean);
+
+  // The summary under the name is cut to three lines. When that hides something,
+  // show "Read more" and the full text in the About section.
+  function fitSummary(p) {
+    const bio = document.getElementById('profileBio');
+    const cut = !!bio && bio.scrollHeight > bio.clientHeight + 1;
+    const more = document.getElementById('bioMore'), full = document.getElementById('aboutBio'), about = document.getElementById('about');
+    if (more) more.hidden = !cut;
+    if (full) full.hidden = !cut;
+    if (about) about.hidden = !cut && !p.about.trim();
+    const empty = document.getElementById('profileEmpty');
+    empty.hidden = p.expertise.length > 0 || !!el.querySelector('.profile-section:not([hidden])');
+  }
 
   function certCard(c) {
     const inner = c.isImage && c.fileUrl
@@ -90,7 +106,7 @@
     document.title = `${p.name} — Radiant Health Alliance`;
     setCanonicalPath(type === 'doctor' ? LINKS.doctor(p) : LINKS.team(p));
     const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.content = `${p.name}${p.title ? ', ' + p.title : ''} at Radiant Health Alliance.${p.bio ? ' ' + p.bio : ''}`.slice(0, 300);
+    if (metaDesc) metaDesc.content = `${p.name}${p.title ? ', ' + p.title : ''} at Radiant Health Alliance.${p.bio ? ' ' + p.bio : ''}`.replace(/\s+/g, ' ').slice(0, 300);
     if (type === 'doctor') {
       document.getElementById('crumbs').innerHTML = `<li><a href="/">Home</a></li><li><a href="/doctors">Doctors</a></li><li>${esc(p.name)}</li>`;
     } else {
@@ -113,7 +129,7 @@
           <span class="sx-eyebrow">${type === 'doctor' ? 'Doctor profile' : 'Our team'}</span>
           <h1>${esc(p.name)}</h1>
           <p class="sx-profile-title">${esc(p.title)}${p.department ? ` · <a href="${LINKS.department(p.department)}">${esc(p.department.name)}</a>` : ''}</p>
-          ${p.bio ? `<p class="sx-profile-bio">${esc(p.bio)}</p>` : ''}
+          ${p.bio ? `<p class="sx-profile-bio" id="profileBio">${esc(bioLines(p.bio).join('\n'))}</p><a class="sx-link sx-profile-more" id="bioMore" href="#about" hidden>Read more</a>` : ''}
           ${facts ? `<div class="sx-facts">${facts}</div>` : ''}
           ${hours}
           ${type === 'doctor' ? `<div class="sx-hero-actions">${doctorBookButton(p, site, { cls: 'sx-btn-bronze', label: 'Book an appointment', waLabel: 'WhatsApp us to book', icon: icon('i-calendar', 20) })}${visits.includes('home') ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=home">${icon('i-home', 20)}Book a home visit</a>` : ''}${visits.includes('video') ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=video">${icon('i-video', 20)}Book a video call</a>` : ''}</div>` : ''}
@@ -122,7 +138,8 @@
     el.innerHTML = `
       <div class="sx-layout">
         <div id="profileMain">
-          ${section('About', paras(p.about))}
+          <p class="sx-p" id="profileEmpty" hidden>More details coming soon.</p>
+          ${section('About', (p.bio ? `<div class="sx-prose" id="aboutBio" hidden>${bioLines(p.bio).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : '') + paras(p.about), 'about')}
           ${section('Qualifications', ul(p.qualifications))}
           ${section('Education &amp; training', ul(p.education))}
           ${section('Certificates &amp; licences', p.certificates.length ? `<div class="cert-grid">${p.certificates.map(certCard).join('')}</div>` : '')}
@@ -132,9 +149,9 @@
           ${type === 'doctor' ? `<div class="sx-card"><span class="sx-card-icon amber">${icon('i-calendar', 22)}</span><h2 class="sx-card-title">Visit us</h2><p class="sx-card-sub">${visits.length ? 'Book online in a minute — no account needed.' : 'Online booking isn’t open for this doctor right now. Message us and we’ll help you find a time.'}</p>${doctorBookButton(p, site, { cls: 'sx-btn-blue sx-btn-block', label: 'Choose a time' })}</div>` : ''}
         </aside>
       </div>`;
-    if (!el.querySelector('.profile-section') && !p.expertise.length) {
-      document.getElementById('profileMain').insertAdjacentHTML('afterbegin', '<p class="sx-p">More details coming soon.</p>');
-    }
+    fitSummary(p);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitSummary(p));
+    window.addEventListener('resize', () => fitSummary(p));
   }
   load();
 </script>

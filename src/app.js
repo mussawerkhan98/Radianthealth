@@ -2103,7 +2103,8 @@ app.delete('/api/admin/team-members/:id', perm('directory.manage'), wrap(async (
 
 // ---------- PUBLIC PROFILES (doctors + team) ----------
 const lines = v => String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-const list = v => String(v || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+// New lines, commas, semicolons, | — and wide gaps, which is what a pasted list leaves behind.
+const list = v => String(v || '').split(/[,;|\r\n\t]|\s{2,}/).map(x => x.trim()).filter(Boolean);
 const PROFILE_MODELS = { doctor: 'doctor', team: 'teamMember' };
 const CERT_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
 const certOut = c => ({

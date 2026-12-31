@@ -121,7 +121,11 @@ body.sx-body { background: var(--surface); }
 .sx-profile-head h1 { margin-bottom: 0.4rem; }
 .sx-profile-title { font-weight: 700; color: var(--bronze); margin: 0 0 0.8rem; font-size: 0.95rem; }
 .sx-profile-title a { color: var(--navy); }
-.sx-profile-bio { color: #475569; margin: 0 0 1rem; max-width: 62ch; line-height: 1.7; }
+.sx-profile-bio { color: #475569; margin: 0 0 1rem; max-width: 62ch; line-height: 1.7; white-space: pre-line;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.sx-profile-more { display: inline-block; margin: -0.6rem 0 1rem; }
+.sx-profile-more[hidden] { display: none; }
+#aboutBio + .sx-prose { margin-top: 1rem; }
 .sx-facts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.4rem; }
 .sx-fact { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.85rem; border-radius: 999px; background: #fff; border: 1px solid #E2E8F0; font-size: 0.84rem; color: #334155; }
 .sx-fact strong { color: #0F172A; }

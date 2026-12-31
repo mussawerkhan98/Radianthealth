@@ -353,7 +353,9 @@ function requireRole(role) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const page = document.body.getAttribute('data-page') || '';
+  let page = document.body.getAttribute('data-page') || '';
+  // profile.html serves both doctors and team members: doctors belong under "Doctors".
+  if (/^\/doctors(\/|$)/.test(location.pathname) || (location.pathname === '/profile' && new URLSearchParams(location.search).get('doctor'))) page = 'doctors';
   renderHeader(page);
   renderFooter();
   renderFloatingContact(page);

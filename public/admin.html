@@ -742,7 +742,7 @@
         <div class="form-group"><label for="pfCity">City</label><input type="text" id="pfCity" maxlength="80" placeholder="e.g. London"></div>
       </div>
       <div class="form-group"><label for="pfPhoto">Photo</label><input type="file" id="pfPhoto" accept="image/png,image/jpeg,image/webp,image/gif"></div>
-      <div class="form-group"><label for="pfBio">Short intro <span style="font-weight:400; color:var(--ink-soft);">(shown under the name)</span></label><textarea id="pfBio" rows="2" maxlength="1000"></textarea></div>
+      <div class="form-group"><label for="pfBio">Short intro <span style="font-weight:400; color:var(--ink-soft);">(first 3 lines show under the name, the rest under About)</span></label><textarea id="pfBio" rows="2" maxlength="1000"></textarea></div>
       <div class="form-group"><label for="pfAbout">About <span style="font-weight:400; color:var(--ink-soft);">(longer story — leave an empty line between paragraphs)</span></label><textarea id="pfAbout" rows="5" maxlength="5000"></textarea></div>
       <div class="form-row">
         <div class="form-group"><label for="pfExp">Years of experience</label><input type="number" id="pfExp" min="0" max="70" step="1"></div>
@@ -750,7 +750,7 @@
       </div>
       <div class="form-group"><label for="pfQual">Qualifications <span style="font-weight:400; color:var(--ink-soft);">(one per line)</span></label><textarea id="pfQual" rows="3" maxlength="3000" placeholder="MBBS — King Edward Medical University (2009)&#10;MRCP (UK)"></textarea></div>
       <div class="form-group"><label for="pfEdu">Education &amp; training <span style="font-weight:400; color:var(--ink-soft);">(one per line)</span></label><textarea id="pfEdu" rows="3" maxlength="3000" placeholder="Fellowship in Interventional Cardiology — Cleveland Clinic Abu Dhabi"></textarea></div>
-      <div class="form-group"><label for="pfExpertise">Areas of expertise <span style="font-weight:400; color:var(--ink-soft);">(comma-separated)</span></label><input type="text" id="pfExpertise" maxlength="1000" placeholder="Heart failure, Hypertension, Preventive cardiology"></div>
+      <div class="form-group"><label for="pfExpertise">Areas of expertise <span style="font-weight:400; color:var(--ink-soft);">(one per line, or separated by commas)</span></label><textarea id="pfExpertise" rows="4" maxlength="1000" placeholder="Heart failure&#10;Hypertension&#10;Preventive cardiology"></textarea></div>
       <button type="submit" class="btn btn-primary">Save profile</button>
     </form>
 

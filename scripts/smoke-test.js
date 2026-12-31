@@ -55,6 +55,16 @@ function check(name, cond, extra) {
   const P = reg.data.token;
 
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  // Photos: a link in the JSON, the image itself from its own cached endpoint.
+  const pngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await call('PATCH', `/api/admin/doctors/${newDoc.data.id}`, { photo: 'data:image/png;base64,' + pngB64 }, A);
+  const inList = (await call('GET', '/api/doctors')).data.find(d => d.id === newDoc.data.id);
+  const oneDoc = await call('GET', `/api/doctors/${newDoc.data.id}`);
+  check('doctor photo is a link, same in list and detail', /^\/api\/doctors\/[^/]+\/photo\?v=\w+$/.test(inList.photo) && inList.photo === oneDoc.data.photo, [inList.photo, oneDoc.data.photo]);
+  const img = await fetch(BASE + inList.photo);
+  check('doctor photo served as a long-cached image', img.status === 200 && img.headers.get('content-type') === 'image/png' && /max-age=31536000/.test(img.headers.get('cache-control')) && Buffer.from(await img.arrayBuffer()).toString('base64') === pngB64);
+  check('no photo → 404', (await fetch(BASE + '/api/doctors/nobody/photo')).status === 404);
+
   const slots = await call('GET', `/api/doctors/${newDoc.data.id}/slots?date=${tomorrow}`);
   check('slots', slots.status === 200 && slots.data.available.length > 0, slots);
   const slot = slots.data.available[0];

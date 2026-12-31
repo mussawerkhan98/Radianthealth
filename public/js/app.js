@@ -115,7 +115,7 @@ function initialsOf(name) {
 function avatarHtml(person, extraClass) {
   const cls = 'doctor-avatar' + (extraClass ? ' ' + extraClass : '');
   if (person.photo) {
-    return `<div class="${cls}" style="background:none; padding:0; overflow:hidden;"><img src="${person.photo}" alt="${person.name}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;"></div>`;
+    return `<div class="${cls}" style="background:none; padding:0; overflow:hidden;"><img src="${person.photo}" alt="${person.name}" loading="lazy" style="width:100%; height:100%; object-fit:cover; border-radius:50%;"></div>`;
   }
   return `<div class="${cls}">${initialsOf(person.name)}</div>`;
 }

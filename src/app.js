@@ -204,10 +204,37 @@ async function emailTaken(email) {
 
 const parseDays = v => String(v || '').split(',').filter(x => x !== '').map(Number);
 
+// Doctor photos are stored as base64 data URLs, far too heavy to embed in JSON.
+// The API returns a link to /api/doctors/:id/photo instead. ?v= is a short
+// fingerprint of the photo, so browsers can cache it for a year and still pick
+// up a new upload immediately.
+const PHOTO_SAMPLE = 48;
+const photoLink = (id, parts) => `/api/doctors/${encodeURIComponent(id)}/photo?v=${crypto.createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 12)}`;
+function doctorPhotoUrl(id, photo) {
+  if (!photo) return null;
+  const n = photo.length, at = i => photo.slice(i, i + PHOTO_SAMPLE);
+  return photoLink(id, [n, at(Math.floor(n / 2)), at(Math.floor(n * 3 / 4)), photo.slice(-PHOTO_SAMPLE)]);
+}
+
+// Doctors for public lists. The fingerprint is sampled inside the database, so
+// the photos themselves are never loaded. Must match doctorPhotoUrl() above.
+async function listDoctors(where) {
+  const [doctors, photos] = await Promise.all([
+    prisma.doctor.findMany({ where, orderBy: { createdAt: 'asc' }, omit: { photo: true } }),
+    prisma.$queryRaw`SELECT "id", CAST(length("photo") AS TEXT) AS "n",
+        substr("photo", length("photo") / 2 + 1, ${PHOTO_SAMPLE}) AS "a",
+        substr("photo", length("photo") * 3 / 4 + 1, ${PHOTO_SAMPLE}) AS "b",
+        substr("photo", -${PHOTO_SAMPLE}) AS "c"
+      FROM "Doctor" WHERE "active" = 1 AND "photo" <> ''`
+  ]);
+  const urls = new Map(photos.map(p => [p.id, photoLink(p.id, [p.n, p.a, p.b, p.c])]));
+  return doctors.map(d => ({ ...d, photoUrl: urls.get(d.id) || null }));
+}
+
 function doctorOut(d, { includeEmail = true } = {}) {
   const out = {
     id: d.id, name: d.name, departmentId: d.departmentId, specialty: d.specialty, bio: d.bio,
-    photo: d.photo, mustChangePassword: d.mustChangePassword,
+    photo: d.photoUrl !== undefined ? d.photoUrl : doctorPhotoUrl(d.id, d.photo), mustChangePassword: d.mustChangePassword,
     workingHours: { start: d.workStart, end: d.workEnd, slotMinutes: d.slotMinutes },
     workingDays: parseDays(d.workingDays),
     offersVideo: !!d.offersVideo,
@@ -548,7 +575,7 @@ app.get('/api/departments/:id', wrap(async (req, res) => {
   const d = await prisma.department.findUnique({ where: { id } });
   if (!d || !d.active) throw new HttpError(404, 'Department not found.');
   const [doctors, deptSlugs, docSlugs] = await Promise.all([
-    prisma.doctor.findMany({ where: { departmentId: d.id, active: true }, orderBy: { createdAt: 'asc' } }),
+    listDoctors({ departmentId: d.id, active: true }),
     slugs.mapFor(prisma, 'department'), slugs.mapFor(prisma, 'doctor')
   ]);
   res.json({ ...deptPageOut(d), slug: deptSlugs.get(d.id),
@@ -629,7 +656,7 @@ app.get('/api/doctors', wrap(async (req, res) => {
   const where = { active: true };
   if (req.query.department) where.departmentId = String(req.query.department);
   if (req.query.country) where.country = canonicalCountry(req.query.country);
-  const [doctors, docSlugs] = await Promise.all([prisma.doctor.findMany({ where, orderBy: { createdAt: 'asc' } }), slugs.mapFor(prisma, 'doctor')]);
+  const [doctors, docSlugs] = await Promise.all([listDoctors(where), slugs.mapFor(prisma, 'doctor')]);
   res.json(doctors.map(d => ({ ...doctorOut(d), slug: docSlugs.get(d.id) })));
 }));
 
@@ -768,10 +795,25 @@ app.get('/api/doctors/:id', wrap(async (req, res) => {
   res.json(doctorOut(d));
 }));
 
+// Public: a doctor's photo as an image. The link in the API carries the photo's
+// fingerprint; any other address (no or outdated ?v=) is only cached for an hour.
+app.get('/api/doctors/:id/photo', wrap(async (req, res) => {
+  const d = await prisma.doctor.findUnique({ where: { id: req.params.id }, select: { id: true, photo: true, active: true } });
+  const m = d && d.active && /^data:image\/(png|jpe?g|webp|gif);base64,/.exec(d.photo || '');
+  if (!m) throw new HttpError(404, 'Not found.');
+  const current = doctorPhotoUrl(d.id, d.photo).endsWith(`?v=${req.query.v}`);
+  res.set({
+    'Content-Type': `image/${m[1] === 'jpg' ? 'jpeg' : m[1]}`,
+    'Cache-Control': current ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.send(Buffer.from(d.photo.slice(m[0].length), 'base64'));
+}));
+
 app.get('/api/doctors/:id/slots', wrap(async (req, res) => {
   const date = String(req.query.date || '');
   if (!DATE_RE.test(date)) throw new HttpError(400, 'A date is required (YYYY-MM-DD).');
-  const d = await prisma.doctor.findUnique({ where: { id: req.params.id } });
+  const d = await prisma.doctor.findUnique({ where: { id: req.params.id }, omit: { photo: true } });
   if (!d || !d.active) throw new HttpError(404, 'Doctor not found.');
   const taken = await prisma.appointment.findMany({
     where: { doctorId: d.id, date, status: { not: 'cancelled' } }, select: { time: true }
@@ -2016,7 +2058,7 @@ const teamOrder = [{ sortOrder: 'asc' }, { createdAt: 'asc' }];
 
 app.get('/api/team', wrap(async (req, res) => {
   const [doctors, members] = await Promise.all([
-    prisma.doctor.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' } }),
+    listDoctors({ active: true }),
     prisma.teamMember.findMany({ orderBy: teamOrder })
   ]);
   const docSlugs = slugs.slugMap(doctors), teamSlugs = slugs.slugMap(members);
@@ -2078,7 +2120,7 @@ async function profileOut(type, o) {
   const certs = await prisma.profileCertificate.findMany({ where: { ownerType: type, ownerId: o.id }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: { id: true, title: true, issuer: true, year: true, filename: true, mimeType: true, size: true } });
   const base = {
-    type, id: o.id, name: o.name, photo: o.photo, bio: o.bio, about: o.about,
+    type, id: o.id, name: o.name, photo: type === 'doctor' ? doctorPhotoUrl(o.id, o.photo) : o.photo, bio: o.bio, about: o.about,
     qualifications: lines(o.qualifications), education: lines(o.education), expertise: list(o.expertise), languages: list(o.languages),
     experienceYears: o.experienceYears || 0, certificates: certs.map(certOut)
   };

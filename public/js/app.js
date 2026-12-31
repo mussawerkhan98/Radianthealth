@@ -218,11 +218,17 @@ function getSiteSettings() {
   return _siteSettings;
 }
 
+// Is this kind of visit open for online booking (not switched off or paused in Admin → Appointments)?
+function visitOpen(settings, kind) {
+  const v = ((settings && settings.visits) || {})[kind];
+  return !v || v.available !== false;
+}
+
 // Kinds of visit a doctor can be booked for online right now: what they offer,
 // minus anything switched off or paused in Admin → Appointments.
 function bookableVisits(d, settings) {
-  const s = settings || {}, visits = s.visits || {};
-  const open = k => !visits[k] || visits[k].available !== false;
+  const s = settings || {};
+  const open = k => visitOpen(s, k);
   return [
     open('in_person') && 'in_person',
     d.offersHomeVisit && open('home') && 'home',

@@ -474,6 +474,11 @@
 
 <script src="/js/app.js"></script>
 <script>
+  // No "Book at the Clinic" links while clinic visits are switched off or paused.
+  getSiteSettings().then(s => {
+    if (!visitOpen(s, 'in_person')) document.querySelectorAll('[data-physio-link="clinic"]').forEach(a => a.remove());
+  });
+
   (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const setAll = (sel, text) => document.querySelectorAll(sel).forEach(el => { el.textContent = text; });

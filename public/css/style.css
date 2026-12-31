@@ -611,6 +611,8 @@ body[data-page="home"] { background: var(--surface); }
 
 /* Concierge hub */
 .sx-hub { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+/* Three cards while clinic visits are off (the clinic card is removed). */
+.sx-hub:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sx-hub-card { position: relative; display: flex; flex-direction: column; padding: 1.15rem; border-radius: 20px; text-decoration: none; color: inherit; border: 1px solid var(--line); overflow: hidden; transition: box-shadow 0.15s, transform 0.15s; }
 .sx-hub-card:hover { box-shadow: 0 14px 30px -12px rgba(12, 29, 42, 0.2); transform: translateY(-2px); }
 .sx-hub-card.t-amber { background: linear-gradient(150deg, #FFF8F1 0%, #fff 70%); }
@@ -794,7 +796,8 @@ a.sx-contact-row:hover { border-color: #BFD3E6; }
 @media (max-width: 900px) {
   .sx-hero-grid, .sx-split, .sx-vault, .sx-visit { grid-template-columns: 1fr; }
   .sx-hero h1 { max-width: none; }
-  .sx-stats, .sx-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sx-stats, .sx-hub, .sx-hub:not(:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sx-hub > :nth-child(3):last-child { grid-column: 1 / -1; }
   .sx-dept-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sx-quotes { grid-template-columns: 1fr; }
   .sx-vault-media { order: -1; }

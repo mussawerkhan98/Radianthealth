@@ -83,6 +83,7 @@
     if (metaDesc && (d.tagline || d.description)) metaDesc.content = `${d.name} at Radiant Health Alliance — ${d.tagline || d.description}`;
     const bookHref = `/book?department=${encodeURIComponent(d.slug || d.id)}`;
     // Home visits: offered when any doctor in this department does them (Admin → Doctors → Working Hours).
+    const clinicOpen = visitOpen(site, 'in_person');
     const homeHref = d.doctors.some(x => x.offersHomeVisit) ? `${bookHref}&visit=home` : '';
     const nav = [
       d.about || d.description ? ['about', 'About'] : null,
@@ -100,8 +101,8 @@
           <h1>${esc(d.name)}</h1>
           ${d.tagline || d.description ? `<p class="sx-lead">${esc(d.tagline || d.description)}</p>` : ''}
           <div class="sx-hero-actions">
-            ${homeHref ? `<a class="sx-btn sx-btn-bronze" href="${homeHref}">${icon('i-home', 20)}Book a home visit</a>
-            <a class="sx-btn ${d.bannerUrl ? 'sx-btn-glass' : 'sx-btn-white'}" href="${bookHref}&visit=clinic">${icon('i-calendar', 20)}Book at the clinic</a>`
+            ${homeHref ? `<a class="sx-btn sx-btn-bronze" href="${homeHref}">${icon('i-home', 20)}Book a home visit</a>${clinicOpen ? `
+            <a class="sx-btn ${d.bannerUrl ? 'sx-btn-glass' : 'sx-btn-white'}" href="${bookHref}&visit=clinic">${icon('i-calendar', 20)}Book at the clinic</a>` : ''}`
               : `<a class="sx-btn sx-btn-bronze" href="${bookHref}">${icon('i-calendar', 20)}Book an appointment</a>`}
             ${!homeHref && d.doctors.length ? `<a class="sx-btn ${d.bannerUrl ? 'sx-btn-glass' : 'sx-btn-white'}" href="#doctors">${icon('i-users', 20)}Meet our doctors</a>` : ''}
           </div>
@@ -127,9 +128,9 @@
             <div class="sx-card">
               <span class="sx-card-icon amber">${icon('i-calendar', 22)}</span>
               <h2 class="sx-card-title">Book a visit</h2>
-              <p class="sx-card-sub">${homeHref ? 'At your home or in our clinic — book online in two minutes, no account needed.' : 'Choose a doctor and time online — no account needed.'}</p>
-              ${homeHref ? `<a class="sx-btn sx-btn-bronze sx-btn-block" href="${homeHref}" style="margin-bottom:0.6rem;">${icon('i-home', 18)}Book a home visit</a>
-              <a class="sx-btn sx-btn-blue sx-btn-block" href="${bookHref}&visit=clinic">Book at the clinic</a>`
+              <p class="sx-card-sub">${homeHref ? (clinicOpen ? 'At your home or in our clinic' : 'At your home') + ' — book online in two minutes, no account needed.' : 'Choose a doctor and time online — no account needed.'}</p>
+              ${homeHref ? `<a class="sx-btn sx-btn-bronze sx-btn-block" href="${homeHref}" style="margin-bottom:0.6rem;">${icon('i-home', 18)}Book a home visit</a>${clinicOpen ? `
+              <a class="sx-btn sx-btn-blue sx-btn-block" href="${bookHref}&visit=clinic">Book at the clinic</a>` : ''}`
                 : `<a class="sx-btn sx-btn-bronze sx-btn-block" href="${bookHref}">Book an appointment</a>`}
             </div>
             ${d.hours.length ? `<div class="sx-card"><span class="sx-card-icon">${icon('i-clock', 22)}</span><h2 class="sx-card-title">Opening hours</h2><ul class="sx-hours">${d.hours.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}

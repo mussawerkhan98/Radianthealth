@@ -103,8 +103,8 @@ function visitPhrases({ home, clinic, video }) {
   );
   if (kinds < 3) swaps.push(
     ['see patients at home, in our clinic and by video.', kinds ? `see patients ${list('and', 'at home', 'in our clinic', 'by video')}.` : 'work together as one team.'],
-    ['Pick a home visit, a clinic session or a video consultation.', kinds > 1 ? `Pick ${list('or', 'a home visit', 'a clinic session', 'a video consultation')}.`
-      : home ? 'We come to you, at the address you give us.' : clinic ? 'See us at our medical center.' : video ? 'Talk to a doctor from your phone or computer.' : "Call or message us on WhatsApp and we'll help you."]
+    ...['Pick a home visit, a clinic session or a video consultation.', 'Pick a home visit or a clinic session.'].map(t => [t, kinds > 1 ? `Pick ${list('or', 'a home visit', 'a clinic session', 'a video consultation')}.`
+      : home ? 'We come to you, at the address you give us.' : clinic ? 'See us at our medical center.' : video ? 'Talk to a doctor from your phone or computer.' : "Call or message us on WhatsApp and we'll help you."])
   );
   if (!home) swaps.push(
     ['Home physiotherapy visits available', clinic ? 'Clinic physiotherapy visits available' : 'Message us on WhatsApp to book'],

@@ -218,6 +218,31 @@ function getSiteSettings() {
   return _siteSettings;
 }
 
+// Kinds of visit a doctor can be booked for online right now: what they offer,
+// minus anything switched off or paused in Admin → Appointments.
+function bookableVisits(d, settings) {
+  const s = settings || {}, visits = s.visits || {};
+  const open = k => !visits[k] || visits[k].available !== false;
+  return [
+    open('in_person') && 'in_person',
+    d.offersHomeVisit && open('home') && 'home',
+    d.offersVideo && s.videoEnabled !== false && open('video') && 'video'
+  ].filter(Boolean);
+}
+
+// "Book" button for a doctor, or a WhatsApp one while they can't be booked online.
+function doctorBookButton(d, settings, { cls = 'sx-btn-blue', label = 'Book Visit', waLabel = 'WhatsApp us', icon = '' } = {}) {
+  const types = bookableVisits(d, settings);
+  if (types.length) {
+    // The booking page opens on a clinic visit unless told otherwise.
+    const visit = types.includes('in_person') ? '' : '&visit=' + types[0];
+    return `<a href="/book?doctor=${encodeURIComponent(d.id)}${visit}" class="sx-btn ${cls}">${icon}${label}</a>`;
+  }
+  const wa = String((settings && settings.whatsapp) || '971543397906').replace(/\D/g, '');
+  const text = encodeURIComponent(`Hello Radiant Health Alliance, I'd like to book an appointment with ${String(d.name).trim()}.`);
+  return `<a href="https://wa.me/${wa}?text=${text}" target="_blank" rel="noopener" class="sx-btn ${cls.replace(/sx-btn-(blue|bronze)/, 'sx-btn-wa')}" aria-label="${waLabel} to book with ${CMS.esc(d.name)}">${waLabel}</a>`;
+}
+
 // Round Call + WhatsApp buttons, bottom-right of public pages.
 // Admin → Site Settings → Contact Info switches each one on or off.
 const FLOAT_PAGES = ['home', 'departments', 'doctors', 'about', 'contact', 'book', 'blog'];

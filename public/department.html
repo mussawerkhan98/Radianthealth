@@ -46,6 +46,7 @@
   const paras = t => String(t || '').trim() ? String(t).trim().split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('') : '';
   const icon = (name, size) => `<svg width="${size || 18}" height="${size || 18}" aria-hidden="true"><use href="#${name}"/></svg>`;
 
+  let site = {}; // public settings: which visit types are open
   function docCard(doc) {
     const profile = `${LINKS.doctor(doc)}`;
     const place = [doc.city, doc.country].filter(Boolean).join(', ');
@@ -62,7 +63,7 @@
           ${doc.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
           <div class="sx-doc-actions">
             <a href="${profile}" class="sx-btn sx-btn-soft">View Bio</a>
-            <a href="/book?doctor=${encodeURIComponent(doc.id)}" class="sx-btn sx-btn-blue">Book Visit</a>
+            ${doctorBookButton(doc, site)}
           </div>
         </div>
       </article>`;
@@ -75,6 +76,7 @@
       root.innerHTML = '<section class="sx-page-hero"><div class="container"><div class="empty-state">This department isn’t available. <a href="/departments">See all departments</a>.</div></div></section>';
       return;
     }
+    site = await getSiteSettings();
     document.title = `${d.name} — Radiant Health Alliance`;
     setCanonicalPath(LINKS.department(d));
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -136,7 +138,7 @@
         </div>
       </section>`;
     try {
-      const s = await API.get('/api/settings');
+      const s = site;
       const box = document.getElementById('deptContact');
       const bits = [];
       if (s.phone) bits.push(`<a href="tel:${esc(s.phone.replace(/\s/g, ''))}">${icon('i-phone')}${esc(s.phone)}</a>`);

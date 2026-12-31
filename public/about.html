@@ -140,6 +140,7 @@
     }).join('');
   });
 
+  let site = {}; // public settings: which visit types are open
   function docCard(d) {
     const profile = `${LINKS.doctor(d)}`;
     const place = [d.city, d.country].filter(Boolean).join(', ');
@@ -156,7 +157,7 @@
           ${d.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
           <div class="sx-doc-actions">
             <a href="${profile}" class="sx-btn sx-btn-soft">View Bio</a>
-            <a href="/book?doctor=${encodeURIComponent(d.id)}" class="sx-btn sx-btn-blue">Book Visit</a>
+            ${doctorBookButton(d, site)}
           </div>
         </div>
       </article>`;
@@ -164,7 +165,8 @@
 
   (async function () {
     try {
-      const team = await API.get('/api/team');
+      const [team, settings] = await Promise.all([API.get('/api/team'), getSiteSettings()]);
+      site = settings;
       const grid = document.getElementById('teamGrid');
       grid.innerHTML = team.doctors.length ? team.doctors.map(docCard).join('') : '<div class="empty-state">No doctors added yet.</div>';
 

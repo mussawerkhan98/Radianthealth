@@ -85,6 +85,8 @@
     let p;
     try { p = await API.get(`/api/profiles/${type}/${encodeURIComponent(id)}`); }
     catch (e) { head.innerHTML = '<div class="empty-state">This profile is not available. <a href="/about">See our team</a>.</div>'; return; }
+    const site = type === 'doctor' ? await getSiteSettings() : {};
+    const visits = type === 'doctor' ? bookableVisits(p, site) : [];
     document.title = `${p.name} — Radiant Health Alliance`;
     setCanonicalPath(type === 'doctor' ? LINKS.doctor(p) : LINKS.team(p));
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -114,7 +116,7 @@
           ${p.bio ? `<p class="sx-profile-bio">${esc(p.bio)}</p>` : ''}
           ${facts ? `<div class="sx-facts">${facts}</div>` : ''}
           ${hours}
-          ${type === 'doctor' ? `<div class="sx-hero-actions"><a class="sx-btn sx-btn-bronze" href="/book?doctor=${encodeURIComponent(p.id)}">${icon('i-calendar', 20)}Book an appointment</a>${p.offersHomeVisit ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=home">${icon('i-home', 20)}Book a home visit</a>` : ''}${p.offersVideo ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=video">${icon('i-video', 20)}Book a video call</a>` : ''}</div>` : ''}
+          ${type === 'doctor' ? `<div class="sx-hero-actions">${doctorBookButton(p, site, { cls: 'sx-btn-bronze', label: 'Book an appointment', waLabel: 'WhatsApp us to book', icon: icon('i-calendar', 20) })}${visits.includes('home') ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=home">${icon('i-home', 20)}Book a home visit</a>` : ''}${visits.includes('video') ? `<a class="sx-btn sx-btn-white" href="/book?doctor=${encodeURIComponent(p.id)}&visit=video">${icon('i-video', 20)}Book a video call</a>` : ''}</div>` : ''}
         </div>
       </div>`;
     el.innerHTML = `
@@ -127,7 +129,7 @@
         </div>
         <aside class="sx-aside">
           ${p.expertise.length ? `<div class="sx-card"><span class="sx-card-icon">${icon('i-star', 22)}</span><h2 class="sx-card-title">Areas of expertise</h2><div class="sx-chip-list">${p.expertise.map(x => `<span class="sx-chip">${esc(x)}</span>`).join('')}</div></div>` : ''}
-          ${type === 'doctor' ? `<div class="sx-card"><span class="sx-card-icon amber">${icon('i-calendar', 22)}</span><h2 class="sx-card-title">Visit us</h2><p class="sx-card-sub">Book online in a minute — no account needed.</p><a class="sx-btn sx-btn-blue sx-btn-block" href="/book?doctor=${encodeURIComponent(p.id)}">Choose a time</a></div>` : ''}
+          ${type === 'doctor' ? `<div class="sx-card"><span class="sx-card-icon amber">${icon('i-calendar', 22)}</span><h2 class="sx-card-title">Visit us</h2><p class="sx-card-sub">${visits.length ? 'Book online in a minute — no account needed.' : 'Online booking isn’t open for this doctor right now. Message us and we’ll help you find a time.'}</p>${doctorBookButton(p, site, { cls: 'sx-btn-blue sx-btn-block', label: 'Choose a time' })}</div>` : ''}
         </aside>
       </div>`;
     if (!el.querySelector('.profile-section') && !p.expertise.length) {

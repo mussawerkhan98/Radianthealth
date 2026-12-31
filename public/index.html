@@ -649,14 +649,14 @@
             ${d.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
             <div class="sx-doc-actions">
               <a href="${profile}" class="sx-btn sx-btn-soft">View Bio</a>
-              <a href="/book?doctor=${encodeURIComponent(d.id)}" class="sx-btn sx-btn-blue">Book Visit</a>
+              ${doctorBookButton(d, s)}
             </div>
           </div>
         </article>`;
       }).join('');
 
       const today = clinicToday(s && s.timeZone);
-      const results = await Promise.all(shown.map(d => nextSlot(d.id, today).then(slot => ({ d, slot }))));
+      const results = await Promise.all(shown.filter(d => bookableVisits(d, s).length).map(d => nextSlot(d.id, today).then(slot => ({ d, slot }))));
       results.forEach(({ d, slot }) => {
         const el = document.querySelector(`[data-slot-for="${CSS.escape(d.id)}"]`);
         if (el && slot) { el.textContent = 'Next slot: ' + slotLabel(slot); el.hidden = false; }
@@ -666,7 +666,7 @@
       if (open.length) {
         const first = open[0];
         roster.textContent = `Earliest slot: ${slotLabel(first.slot)} · ${first.d.name}`;
-        document.getElementById('rosterCard').href = '/book?doctor=' + encodeURIComponent(first.d.id);
+        document.getElementById('rosterCard').href = '/book?doctor=' + encodeURIComponent(first.d.id) + (bookableVisits(first.d, s).includes('in_person') ? '' : '&visit=' + bookableVisits(first.d, s)[0]);
         if (first.slot.offset === 0) document.getElementById('statusSlot').textContent = ' • Slots open today';
       } else {
         roster.textContent = 'Book online in under two minutes';

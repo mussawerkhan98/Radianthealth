@@ -1065,9 +1065,19 @@ textarea.cms-md { border-radius: 0 0 12px 12px !important; font-family: ui-monos
 .fab:hover .fab-label, .fab:focus-visible .fab-label { opacity: 1; transform: translateY(-50%) translateX(0); }
 @keyframes fab-pulse { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(1.45); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fab-wa::after { animation: none; display: none; } .fab { transition: none; } }
-@media (max-width: 760px) {
-  .fab { width: 52px; height: 52px; }
+/* Phones: smaller buttons, and room at the end of the page so the footer can
+   scroll clear of them (two 44px buttons + gaps). */
+@media (max-width: 767.98px) {
+  .fab-stack { right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); gap: 0.5rem; transition: opacity 0.15s ease, visibility 0.15s; }
+  .fab { width: 44px; height: 44px; }
+  .fab svg { width: 22px; height: 22px; }
   .fab-label { display: none; }
+  body.has-fab footer.site-footer { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  /* Booking page: out of the way while a form field is in use (see app.js). */
+  body.fab-typing .fab-stack { opacity: 0; visibility: hidden; }
+}
+@media (max-width: 760px) {
+  /* Sit above the bottom action bar; the page already has padding for the bar itself. */
   body.has-dock .fab-stack { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
 }
 @media print { .fab-stack { display: none; } }

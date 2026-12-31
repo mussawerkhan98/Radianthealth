@@ -270,6 +270,18 @@ async function renderFloatingContact(activePage) {
   wrap.className = 'fab-stack';
   wrap.innerHTML = buttons.join('');
   document.body.appendChild(wrap);
+  document.body.classList.add('has-fab');
+  if (activePage === 'book') hideFabWhileTyping();
+}
+
+// Phones: the buttons step aside while a form field is in use (style.css applies
+// this on small screens only).
+function hideFabWhileTyping() {
+  const isField = el => !!el && el.matches('textarea, select, input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"])');
+  const update = () => document.body.classList.toggle('fab-typing', isField(document.activeElement));
+  document.addEventListener('focusin', update);
+  document.addEventListener('focusout', () => setTimeout(update, 0)); // focus may be moving to another field
+  update();
 }
 
 async function renderFooter() {

@@ -476,6 +476,24 @@
     if (!visitOpen(s, 'in_person')) document.querySelectorAll('[data-physio-link="clinic"]').forEach(a => a.remove());
   });
 
+  // The headline and intro only mention the kinds of visit that are on. Just the
+  // standard phrases are swapped; wording changed in Admin → Website Content stays.
+  Promise.all([CMS.load(), getSiteSettings()]).then(([content, s]) => {
+    const home = visitOpen(s, 'home'), clinic = visitOpen(s, 'in_person');
+    if (home && clinic) return;
+    const pick = (homeText, clinicText, neither) => home ? homeText : clinic ? clinicText : neither;
+    const swap = (path, standard, text) => {
+      const el = document.querySelector(`[data-c="${path}"]`);
+      const current = CMS.get(content, path) || el.innerHTML.replace(/<\/?em>/g, '*');
+      if (!current.includes(standard)) return;
+      el.innerHTML = CMS.rich(current.replace(standard, text));
+      el.removeAttribute('data-c'); // so the general content step doesn't put the old text back
+    };
+    swap('home.heroTitle', '*at home* or in our clinic', pick('*at home*', '*in our clinic*', '*for your recovery*'));
+    swap('home.heroLead', 'Licensed physiotherapists who come to your door — or see you at our center. ',
+      pick('Licensed physiotherapists who come to your door. ', 'Licensed physiotherapists who see you at our center. ', ''));
+  });
+
   (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const setAll = (sel, text) => document.querySelectorAll(sel).forEach(el => { el.textContent = text; });

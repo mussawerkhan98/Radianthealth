@@ -45,7 +45,7 @@
         <legend style="font-weight:700; margin-bottom:0.5rem; font-size:0.82rem; color:#334155;">Type of visit</legend>
         <div class="visit-types three" id="visitTypes"></div>
         <p id="visitPauseNote" class="visit-pause-note" style="display:none;"></p>
-        <p id="videoNote" style="display:none; font-size:0.82rem; color:var(--ink-soft); margin:0.5rem 0 0;">Only doctors who offer video appointments are shown. You'll get a private video link by email.</p>
+        <p id="videoNote" style="display:none; font-size:0.82rem; color:var(--ink-soft); margin:0.5rem 0 0;">Only doctors who offer video appointments are shown. You'll get a private video link when you book.</p>
         <p id="homeNote" style="display:none; font-size:0.82rem; color:var(--ink-soft); margin:0.5rem 0 0;">Only doctors who do home visits are shown. The doctor comes to the address you give below.</p>
       </fieldset>
 
@@ -101,8 +101,8 @@
         </div>
         <div class="sx-2col">
           <div class="form-group">
-            <label for="guestEmail">Email</label>
-            <input type="email" id="guestEmail" autocomplete="email" maxlength="254" required placeholder="We'll email your confirmation here">
+            <label for="guestEmail">Email (optional)</label>
+            <input type="email" id="guestEmail" autocomplete="email" maxlength="254" placeholder="For an email confirmation">
           </div>
           <div class="form-group">
             <label for="guestPhone">Mobile number</label>
@@ -129,7 +129,7 @@
         <h2 class="sx-card-title">What happens next</h2>
         <ol class="sx-next">
           <li><span class="n">1</span><div><b>Instant confirmation</b>Your time is reserved as soon as you confirm.</div></li>
-          <li><span class="n">2</span><div><b>Email with the details</b>We send your appointment details and, for video visits, a private link.</div></li>
+          <li><span class="n">2</span><div><b>Keep your details</b>Your time shows on screen, with a private link for video visits. Add an email and we'll send them to you too.</div></li>
           <li><span class="n">3</span><div><b>Change of plans?</b>Cancel from your patient portal or message our front desk.</div></li>
         </ol>
       </div>
@@ -250,13 +250,15 @@
         return showAlert(formAlert, 'Please enter the full address for the home visit (building, street, area and city).', 'error');
       }
     }
+    let guestEmail = '';
     if (!patient) {
       const name = document.getElementById('guestName').value.trim();
       const email = document.getElementById('guestEmail').value.trim();
       const phone = document.getElementById('guestPhone').value.trim();
       if (!name) return showAlert(formAlert, 'Please enter your full name.', 'error');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAlert(formAlert, 'Please enter a valid email address.', 'error');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAlert(formAlert, 'Please enter a valid email address, or leave it empty.', 'error');
       if (phone.replace(/\D/g, '').length < 7) return showAlert(formAlert, 'Please enter your phone number.', 'error');
+      guestEmail = email;
       Object.assign(body, { name, email, phone });
       url = '/api/appointments/guest';
     }
@@ -279,9 +281,13 @@
         setTimeout(() => window.location.href = '/patient-dashboard', 3500);
       } else {
         const idNote = result && result.patientId ? ` Your Patient ID is ${result.patientId} (your mobile number).` : '';
+        const doc = doctors.find(d => d.id === body.doctorId);
+        const when = `${fmtDate(body.date)} at ${fmtTime(body.time)}${doc ? ' with ' + doc.name : ''}`;
         showAlert(formAlert, (emailed
           ? "Thanks! We've emailed you a confirmation." + videoNote
+          : !guestEmail ? `Appointment confirmed for ${when}.` + videoNote
           : 'Appointment confirmed! We could not send the confirmation email right now — please note your time, and call us if you need to change it.') + locNote + idNote, 'success');
+        if (!emailed) addVideoLink(result && result.videoLink);
         addDirectionsLink(loc);
       }
     } catch (e) {
@@ -306,6 +312,17 @@
     f.style.display = clinicLoc.embed ? '' : 'none';
     if (clinicLoc.embed && !f.getAttribute('src')) f.src = clinicLoc.embed;
     box.style.display = '';
+  }
+  // Guests who didn't get an email have no other way to find their video call.
+  function addVideoLink(url) {
+    if (!url) return;
+    const p = document.createElement('p');
+    p.style.cssText = 'margin:0.7rem 0 0; overflow-wrap:anywhere;';
+    p.append('Save your private video link — you need it to join the call: ');
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = url;
+    p.appendChild(a);
+    formAlert.appendChild(p);
   }
   function addDirectionsLink(loc) {
     if (!loc || !loc.link) return;

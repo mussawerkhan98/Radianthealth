@@ -1033,13 +1033,13 @@ app.post('/api/appointments', auth(['patient']), formLimiter, wrap(async (req, r
   res.json(await createBooking({ patient: req.account, doctorId, date, time, reason, honeypot: website, visitType, visitAddress }));
 }));
 
-// Book without an account: name + email + phone. Re-uses the patient record
-// if this email has booked before, otherwise creates a "guest" patient (no
-// password). They can create a full account later with the same email.
+// Book without an account: name + phone, email optional. Re-uses the patient
+// record if this phone (or email) has booked before, otherwise creates a
+// "guest" patient (no password).
 const guestLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many bookings from this device. Please try again later or call us.' } });
 
-// Placeholder address for patients without email (reception bookings).
+// Placeholder address for patients without email (guest and reception bookings).
 // Nothing is ever sent to *.invalid addresses.
 const NO_EMAIL_DOMAIN = 'no-email.invalid';
 const hasRealEmail = e => !!e && !String(e).toLowerCase().endsWith('.invalid');
@@ -1103,10 +1103,11 @@ app.post('/api/appointments/guest', guestLimiter, wrap(async (req, res) => {
   const email = normEmail(b.email);
   const phone = str(b.phone, 40);
   if (!name) throw new HttpError(400, 'Please enter your full name.');
-  if (!isEmail(email) || email.length > 254) throw new HttpError(400, 'Please enter a valid email address so we can send your confirmation.');
+  if (email && (!isEmail(email) || email.length > 254)) throw new HttpError(400, 'Please enter a valid email address, or leave it empty.');
   if (!normalizePhone(phone)) throw new HttpError(400, 'Please enter a valid mobile number so the clinic can reach you.');
-  const patient = await findOrCreatePatient({ name, email, phone });
-  const out = await createBooking({ patient, doctorId: b.doctorId, date: str(b.date, 10), time: str(b.time, 5), reason: str(b.reason, 2000), visitType: b.visitType, visitAddress: str(b.visitAddress, 500) });
+  const patient = await findOrCreatePatient({ name, email, phone, allowNoEmail: true });
+  // No email given → no patient email, even if an earlier booking left one on file.
+  const out = await createBooking({ patient: email ? patient : { ...patient, email: '' }, doctorId: b.doctorId, date: str(b.date, 10), time: str(b.time, 5), reason: str(b.reason, 2000), visitType: b.visitType, visitAddress: str(b.visitAddress, 500) });
   res.json({ ...out, patientId: displayPatientId(patient.phoneKey) });
 }));
 

@@ -31,6 +31,19 @@ function check(name, cond, extra) {
   check('admin login', admin.status === 200 && admin.data.user.role === 'admin', admin);
   const A = admin.data && admin.data.token;
 
+  // Public doctor data: exactly these fields, never login or contact details.
+  const PUBLIC_DOCTOR = ['bio', 'city', 'country', 'departmentId', 'id', 'name', 'offersHomeVisit', 'offersVideo', 'photo', 'specialty'];
+  const onlyPublic = d => Object.keys(d).filter(k => k !== 'slug').sort().join() === PUBLIC_DOCTOR.join();
+  const oneDoctor = await call('GET', `/api/doctors/${docs.data[0].id}`);
+  const docDept = await call('GET', `/api/departments/${docs.data[0].departmentId}`);
+  check('public doctor endpoints expose only public fields', docs.data.every(onlyPublic) && onlyPublic(oneDoctor.data)
+    && team.data.doctors.every(onlyPublic) && docDept.data.doctors.length > 0 && docDept.data.doctors.every(onlyPublic), oneDoctor.data);
+  const pubProfile = await call('GET', `/api/profiles/doctor/${docs.data[0].id}`);
+  check('public doctor profile has no login details', pubProfile.status === 200 && !['email', 'mustChangePassword', 'passwordHash'].some(k => k in pubProfile.data), pubProfile.data);
+  check('admin doctor list needs a login', (await call('GET', '/api/admin/doctors')).status === 401);
+  const adminDocs = await call('GET', '/api/admin/doctors', null, A);
+  check('admin doctor list has emails, no hashes', adminDocs.status === 200 && adminDocs.data.length === docs.data.length && adminDocs.data.every(d => d.email && !('passwordHash' in d)), adminDocs.data);
+
   const newDept = await call('POST', '/api/admin/departments', { name: 'Test Dept', description: 'tmp' }, A);
   check('create department', newDept.status === 200, newDept);
   const stamp = Date.now();

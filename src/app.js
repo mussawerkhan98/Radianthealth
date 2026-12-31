@@ -231,19 +231,23 @@ async function listDoctors(where) {
   return doctors.map(d => ({ ...d, photoUrl: urls.get(d.id) || null }));
 }
 
-function doctorOut(d, { includeEmail = true } = {}) {
-  const out = {
-    id: d.id, name: d.name, departmentId: d.departmentId, specialty: d.specialty, bio: d.bio,
-    photo: d.photoUrl !== undefined ? d.photoUrl : doctorPhotoUrl(d.id, d.photo), mustChangePassword: d.mustChangePassword,
-    workingHours: { start: d.workStart, end: d.workEnd, slotMinutes: d.slotMinutes },
-    workingDays: parseDays(d.workingDays),
-    offersVideo: !!d.offersVideo,
-    offersHomeVisit: !!d.offersHomeVisit,
-    country: d.country || '', city: d.city || ''
-  };
-  if (includeEmail) out.email = d.email;
-  return out;
-}
+// What anyone may see about a doctor. Public endpoints must use this one:
+// never add login or contact details here.
+const publicDoctorOut = d => ({
+  id: d.id, name: d.name, departmentId: d.departmentId, specialty: d.specialty, bio: d.bio,
+  photo: d.photoUrl !== undefined ? d.photoUrl : doctorPhotoUrl(d.id, d.photo),
+  offersVideo: !!d.offersVideo,
+  offersHomeVisit: !!d.offersHomeVisit,
+  country: d.country || '', city: d.city || ''
+});
+
+// The full record, for Admin only (behind a doctors.* permission).
+const doctorOut = d => ({
+  ...publicDoctorOut(d),
+  email: d.email, mustChangePassword: d.mustChangePassword,
+  workingHours: { start: d.workStart, end: d.workEnd, slotMinutes: d.slotMinutes },
+  workingDays: parseDays(d.workingDays)
+});
 
 const apptOut = a => ({
   id: a.id, patientId: a.patientId, doctorId: a.doctorId, date: a.date, time: a.time,
@@ -579,7 +583,7 @@ app.get('/api/departments/:id', wrap(async (req, res) => {
     slugs.mapFor(prisma, 'department'), slugs.mapFor(prisma, 'doctor')
   ]);
   res.json({ ...deptPageOut(d), slug: deptSlugs.get(d.id),
-    doctors: doctors.map(x => ({ ...doctorOut(x, { includeEmail: false }), slug: docSlugs.get(x.id) })) });
+    doctors: doctors.map(x => ({ ...publicDoctorOut(x), slug: docSlugs.get(x.id) })) });
 }));
 
 app.get('/api/departments/:id/banner', wrap(async (req, res) => {
@@ -657,7 +661,7 @@ app.get('/api/doctors', wrap(async (req, res) => {
   if (req.query.department) where.departmentId = String(req.query.department);
   if (req.query.country) where.country = canonicalCountry(req.query.country);
   const [doctors, docSlugs] = await Promise.all([listDoctors(where), slugs.mapFor(prisma, 'doctor')]);
-  res.json(doctors.map(d => ({ ...doctorOut(d), slug: docSlugs.get(d.id) })));
+  res.json(doctors.map(d => ({ ...publicDoctorOut(d), slug: docSlugs.get(d.id) })));
 }));
 
 // NB: /api/doctors/me/* routes are registered before /api/doctors/:id below.
@@ -792,7 +796,7 @@ app.get('/api/files/:id', auth(['doctor', 'admin', 'staff']), wrap(async (req, r
 app.get('/api/doctors/:id', wrap(async (req, res) => {
   const d = await prisma.doctor.findUnique({ where: { id: req.params.id } });
   if (!d || !d.active) throw new HttpError(404, 'Doctor not found.');
-  res.json(doctorOut(d));
+  res.json(publicDoctorOut(d));
 }));
 
 // Public: a doctor's photo as an image. The link in the API carries the photo's
@@ -820,6 +824,11 @@ app.get('/api/doctors/:id/slots', wrap(async (req, res) => {
   });
   const takenSet = new Set(taken.map(t => t.time));
   res.json({ date, available: generateSlots(d, date).filter(s => !takenSet.has(s)) });
+}));
+
+// Admin → Doctors: the list with login emails and working hours.
+app.get('/api/admin/doctors', perm('doctors.view'), wrap(async (req, res) => {
+  res.json((await listDoctors({ active: true })).map(doctorOut));
 }));
 
 app.post('/api/admin/doctors', perm('doctors.manage'), wrap(async (req, res) => {
@@ -2063,7 +2072,7 @@ app.get('/api/team', wrap(async (req, res) => {
     prisma.teamMember.findMany({ orderBy: teamOrder })
   ]);
   const docSlugs = slugs.slugMap(doctors), teamSlugs = slugs.slugMap(members);
-  res.json({ doctors: doctors.map(d => ({ ...doctorOut(d, { includeEmail: false }), slug: docSlugs.get(d.id) })),
+  res.json({ doctors: doctors.map(d => ({ ...publicDoctorOut(d), slug: docSlugs.get(d.id) })),
     staffMembers: members.map(m => ({ ...teamOut(m), slug: teamSlugs.get(m.id) })) });
 }));
 

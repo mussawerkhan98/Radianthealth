@@ -116,7 +116,7 @@
       </div>
       <div class="sx-stat">
         <div class="sx-stat-top"><b data-doc-count>—</b><span class="sx-stat-ic"><svg width="18" height="18"><use href="#i-users"/></svg></span></div>
-        <strong>Physiotherapists &amp; doctors</strong><small>Home, clinic &amp; video visits</small>
+        <strong>Physiotherapists &amp; doctors</strong><small id="visitKinds">For you and your family</small>
       </div>
       <div class="sx-stat">
         <div class="sx-stat-top"><b>2 min</b><span class="sx-stat-ic bronze"><svg width="18" height="18"><use href="#i-speed"/></svg></span></div>
@@ -628,6 +628,13 @@
     Promise.all([API.get('/api/team'), settingsP, deptsP.catch(() => [])]).then(async ([team, s, depts]) => {
       const docs = sortDoctors(team.doctors || [], depts);
       if (docs.length) setAll('[data-doc-count]', String(docs.length));
+      // Stats card: only the kinds of visit that can be booked right now, e.g. "Home & clinic visits".
+      const bookable = new Set(s && s.visits ? docs.flatMap(d => bookableVisits(d, s)) : []);
+      const kinds = [['home', 'home'], ['in_person', 'clinic'], ['video', 'video']].filter(([k]) => bookable.has(k)).map(([, label]) => label);
+      if (kinds.length) {
+        const text = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' & ') + ' visits';
+        document.getElementById('visitKinds').textContent = text[0].toUpperCase() + text.slice(1);
+      }
       const grid = document.getElementById('doctorGrid');
       if (!docs.length) {
         grid.innerHTML = '<div class="empty-state">Our doctors will appear here soon.</div>';

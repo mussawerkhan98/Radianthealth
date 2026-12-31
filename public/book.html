@@ -85,6 +85,7 @@
       <div id="slotsWrap" style="display:none;">
         <label>Available times</label>
         <div class="slot-grid" id="slotGrid"></div>
+        <p id="slotDoctor" class="field-hint" style="display:none; margin-top:0.6rem;"></p>
       </div>
 
       <div class="sx-step-label"><span class="num">3</span>Your details</div>
@@ -152,7 +153,7 @@
 <script>
   const params = new URLSearchParams(window.location.search);
   const preselectDoctor = params.get('doctor') || '';
-  let departments = [], doctors = [], selectedSlot = null;
+  let departments = [], doctors = [], selectedSlot = null, selectedDoctorId = '';
   const escB = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const deptSelect = document.getElementById('deptSelect');
@@ -185,39 +186,82 @@
 
   const visitType = () => (document.querySelector('input[name="visitType"]:checked') || {}).value || 'in_person';
   const offersType = (d, t) => t === 'video' ? d.offersVideo : t === 'home' ? d.offersHomeVisit : true;
-  async function loadDoctorsForDept(deptId, keepSelection) {
-    const t = visitType();
-    const doctorsInDept = (deptId ? doctors.filter(d => d.departmentId === deptId) : doctors).filter(d => offersType(d, t));
-    const prevValue = keepSelection ? doctorSelect.value : '';
-    doctorSelect.innerHTML = '<option value="">Choose a doctor…</option>' +
-      doctorsInDept.map(d => `<option value="${escB(d.id)}">${escB(d.name)} — ${escB(d.specialty)}${d.country ? ` (${escB([d.city, d.country].filter(Boolean).join(', '))})` : ''}</option>`).join('');
-    if (prevValue && doctorsInDept.find(d => d.id === prevValue)) doctorSelect.value = prevValue;
+  const FIRST_AVAILABLE = 'first-available'; // doctor list option: any home-visit doctor in the department
+  const doctorsFor = deptId => doctors.filter(d => (!deptId || d.departmentId === deptId) && offersType(d, visitType()));
+
+  // Home visits: only departments with a doctor who does them (chosen for you if there's just one).
+  function renderDepartments() {
+    const home = visitType() === 'home';
+    const shown = home ? departments.filter(d => doctorsFor(d.id).length) : departments;
+    const prev = deptSelect.value;
+    deptSelect.innerHTML = '<option value="">Choose a department…</option>' +
+      shown.map(d => `<option value="${escB(d.id)}">${escB(d.name)}</option>`).join('');
+    if (shown.some(d => d.id === prev)) deptSelect.value = prev;
+    else if (home && shown.length === 1) deptSelect.value = shown[0].id;
   }
 
+  function loadDoctorsForDept(deptId, keepSelection) {
+    const list = doctorsFor(deptId);
+    const prevValue = keepSelection ? doctorSelect.value : '';
+    const dept = departments.find(d => d.id === deptId);
+    const first = visitType() === 'home' && dept && list.length
+      ? `<option value="${FIRST_AVAILABLE}">First available ${/physio/i.test(dept.name) ? 'physiotherapist' : 'doctor'}</option>` : '';
+    doctorSelect.innerHTML = '<option value="">Choose a doctor…</option>' + first +
+      list.map(d => `<option value="${escB(d.id)}">${escB(d.name)} — ${escB(d.specialty)}</option>`).join('');
+    if (prevValue && [...doctorSelect.options].some(o => o.value === prevValue)) doctorSelect.value = prevValue;
+    return list;
+  }
+
+  // Free times for the chosen doctor, or for every doctor when "First available"
+  // is picked. Returns [{ time, doctorId }], one entry per time. If several
+  // doctors are free at a time, it goes to the one with the most free times that day.
+  async function findSlots(date) {
+    const ids = doctorSelect.value === FIRST_AVAILABLE ? doctorsFor(deptSelect.value).map(d => d.id) : [doctorSelect.value];
+    const results = await Promise.allSettled(ids.map(id => API.get(`/api/doctors/${id}/slots?date=${date}`)));
+    const ok = results.map((r, i) => ({ id: ids[i], times: r.status === 'fulfilled' ? r.value.available : null })).filter(x => x.times);
+    if (!ok.length) throw new Error('Could not load times.');
+    const byTime = new Map();
+    ok.sort((a, b) => b.times.length - a.times.length)
+      .forEach(x => x.times.forEach(t => { if (!byTime.has(t)) byTime.set(t, x.id); }));
+    return [...byTime].map(([time, doctorId]) => ({ time, doctorId })).sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  let slotRequest = 0; // ignore answers for a doctor or date that's no longer selected
   async function loadSlots() {
+    const request = ++slotRequest;
     selectedSlot = null;
+    selectedDoctorId = '';
     updateConfirmState();
-    const doctorId = doctorSelect.value;
+    const slotDoctor = document.getElementById('slotDoctor');
+    slotDoctor.style.display = 'none';
     const date = dateInput.value;
-    if (!doctorId || !date) { slotsWrap.style.display = 'none'; return; }
+    if (!doctorSelect.value || !date) { slotsWrap.style.display = 'none'; return; }
+    const anyDoctor = doctorSelect.value === FIRST_AVAILABLE;
     slotsWrap.style.display = 'block';
     slotGrid.innerHTML = '<div style="grid-column:1/-1; color:var(--ink-soft);">Loading times…</div>';
     try {
-      const { available } = await API.get(`/api/doctors/${doctorId}/slots?date=${date}`);
-      if (available.length === 0) {
+      const slots = await findSlots(date);
+      if (request !== slotRequest) return;
+      if (!slots.length) {
         slotGrid.innerHTML = '<div style="grid-column:1/-1; color:var(--ink-soft);">No times available this day — try another date.</div>';
         return;
       }
-      slotGrid.innerHTML = available.map(t => `<button type="button" class="slot-btn" data-time="${t}">${fmtTime(t)}</button>`).join('');
+      slotGrid.innerHTML = slots.map(s => `<button type="button" class="slot-btn" data-time="${s.time}" data-doctor="${escB(s.doctorId)}">${fmtTime(s.time)}</button>`).join('');
       slotGrid.querySelectorAll('.slot-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           slotGrid.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
           btn.classList.add('selected');
           selectedSlot = btn.dataset.time;
+          selectedDoctorId = btn.dataset.doctor;
+          if (anyDoctor) {
+            slotDoctor.textContent = 'Your visit will be with ' + (doctors.find(d => d.id === selectedDoctorId) || {}).name + '.';
+            slotDoctor.style.display = '';
+          }
           updateConfirmState();
         });
       });
     } catch (e) {
+      if (request !== slotRequest) return;
       slotGrid.innerHTML = '<div style="grid-column:1/-1; color:var(--danger);">Could not load times. Please try again.</div>';
     }
   }
@@ -227,7 +271,7 @@
     confirmBtn.disabled = bookingClosed || !(doctorSelect.value && dateInput.value && selectedSlot);
   }
 
-  deptSelect.addEventListener('change', () => { loadDoctorsForDept(deptSelect.value, false); slotsWrap.style.display = 'none'; updateConfirmState(); });
+  deptSelect.addEventListener('change', () => { loadDoctorsForDept(deptSelect.value, false); loadSlots(); });
   doctorSelect.addEventListener('change', loadSlots);
   dateInput.addEventListener('change', loadSlots);
 
@@ -236,7 +280,7 @@
     const patient = isPatient();
     let url = '/api/appointments';
     const body = {
-      doctorId: doctorSelect.value,
+      doctorId: selectedDoctorId,
       date: dateInput.value,
       time: selectedSlot,
       reason: document.getElementById('reasonInput').value,
@@ -340,7 +384,7 @@
   const VISIT_TYPES = [
     { key: 'in_person', label: 'Clinic visit', desc: 'See the doctor at our medical center',
       icon: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M10 21v-4h4v4M12 8v4M10 10h4"/>' },
-    { key: 'home', label: 'Home visit', desc: 'A doctor comes to your home',
+    { key: 'home', label: 'Home visit', desc: 'A physiotherapist comes to your home',
       icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
     { key: 'video', label: 'Video call', desc: 'From your phone or computer',
       icon: '<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10 6-3.5v11L16 14"/>' }
@@ -351,6 +395,24 @@
     const day = x => new Intl.DateTimeFormat('en-CA', { timeZone: tz || undefined }).format(x);
     if (day(d) !== day(new Date())) opts.weekday = 'short';
     try { return new Intl.DateTimeFormat('en-US', opts).format(d); } catch (e) { return d.toLocaleTimeString(); }
+  }
+  // Heading and intro come from Admin → Website Content. If either mentions a kind
+  // of visit that can't be booked right now, use a version listing only the open ones.
+  async function updateHero(open) {
+    const hero = document.querySelector('.sx-page-hero');
+    const h1 = hero.querySelector('h1'), lead = hero.querySelector('.sx-lead');
+    await CMS.apply(hero);
+    [h1, lead].forEach(el => el.removeAttribute('data-c')); // the page-wide CMS pass must not undo this
+    const words = { home: /\bhome\b/i, in_person: /\b(in-)?clinics?\b/i, video: /\bvideo\b/i };
+    const outdated = el => Object.keys(words).some(k => !open.includes(k) && words[k].test(el.textContent));
+    const join = (home, clinic, video) => {
+      const a = [['home', home], ['in_person', clinic], ['video', video]].filter(([k]) => open.includes(k)).map(x => x[1]);
+      return a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
+    };
+    if (outdated(h1)) h1.innerHTML = open.length ? `Book physiotherapy <em>${join('at home', 'in clinic', 'by video')}</em>` : 'Online booking is <em>paused</em>';
+    if (outdated(lead)) lead.textContent = open.length
+      ? `Choose a ${join('home visit', 'clinic session', 'video call')}, pick a time that works, and you're booked.`
+      : 'Please call or WhatsApp us and our team will find a time for you.';
   }
   function renderVisitTypes(st) {
     const status = st.visits || {};
@@ -363,6 +425,7 @@
     const wrap = document.getElementById('visitTypeWrap');
     const note = document.getElementById('visitPauseNote');
     bookingClosed = !open.length;
+    updateHero(open.map(t => t.key));
     if (offered.length < 2 && open.length === offered.length) { wrap.style.display = 'none'; return; }
     const wanted = VISIT_ALIASES[params.get('visit')] || '';
     const pick = (open.find(t => t.key === wanted) || open[0] || {}).key;
@@ -388,6 +451,7 @@
     document.querySelectorAll('input[name="visitType"]').forEach(r => r.addEventListener('change', () => {
       showVisitExtras();
       showClinicLocation();
+      renderDepartments();
       loadDoctorsForDept(deptSelect.value, true);
       loadSlots();
     }));
@@ -402,22 +466,20 @@
 
   (async function () {
     setupMode();
-    departments = await API.get('/api/departments');
-    deptSelect.innerHTML = '<option value="">Choose a department…</option>' +
-      departments.map(d => `<option value="${escB(d.id)}">${escB(d.name)}</option>`).join('');
-    doctors = await API.get('/api/doctors');
-    const st = await getSiteSettings();
+    let st;
+    [departments, doctors, st] = await Promise.all([API.get('/api/departments'), API.get('/api/doctors'), getSiteSettings()]);
     clinicLoc = st.location || null;
     if (st.whatsapp) document.getElementById('bookWa').href = 'https://wa.me/' + encodeURIComponent(st.whatsapp);
     renderVisitTypes(st);
+    renderDepartments();
     showVisitExtras();
     showClinicLocation();
 
     if (preselectDoctor) {
       const doc = doctors.find(d => d.id === preselectDoctor);
-      if (doc) {
+      if (doc && offersType(doc, visitType())) {
         deptSelect.value = doc.departmentId;
-        await loadDoctorsForDept(doc.departmentId, false);
+        loadDoctorsForDept(doc.departmentId, false);
         doctorSelect.value = doc.id;
         loadSlots();
         return;
@@ -426,14 +488,14 @@
     // ?department=<id or readable name>, e.g. /book?department=physiotherapy&visit=home
     const deptParam = (params.get('department') || '').toLowerCase();
     const preDept = deptParam && departments.find(d => d.id.toLowerCase() === deptParam || d.slug === deptParam);
-    if (preDept) {
+    if (preDept && [...deptSelect.options].some(o => o.value === preDept.id)) {
       deptSelect.value = preDept.id;
-      await loadDoctorsForDept(preDept.id, false);
+      const list = loadDoctorsForDept(preDept.id, false);
       // Only one doctor offers this here? Choose them and show their times straight away.
-      if (doctorSelect.options.length === 2) { doctorSelect.selectedIndex = 1; loadSlots(); }
+      if (list.length === 1) { doctorSelect.value = list[0].id; loadSlots(); }
       return;
     }
-    await loadDoctorsForDept('', false);
+    loadDoctorsForDept(deptSelect.value, false);
   })();
 </script>
 </body>

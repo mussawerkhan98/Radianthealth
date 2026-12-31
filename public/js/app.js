@@ -77,9 +77,56 @@ function setCanonicalPath(pathname) {
 //   data-c-alt="home.heroImageAlt"  → <img alt>
 //   <body data-seo="about">         → page <title> + meta description
 // The HTML keeps sensible default text, so pages still read well if the API is down.
+// Standard phrases that name kinds of visit, and what they become when some are
+// switched off or paused (Admin → Appointments). Only these exact phrases are
+// swapped, so wording changed in Admin → Website Content stays as written.
+// If a default in src/content.js changes, change it here too.
+function visitPhrases({ home, clinic, video }) {
+  const pick = (homeText, clinicText, neither) => home ? homeText : clinic ? clinicText : neither;
+  const list = (word, homeText, clinicText, videoText) => {
+    const a = [home && homeText, clinic && clinicText, video && videoText].filter(Boolean);
+    return a.length > 1 ? a.slice(0, -1).join(', ') + ` ${word} ` + a[a.length - 1] : a[0] || '';
+  };
+  const kinds = [home, clinic, video].filter(Boolean).length;
+  const swaps = [];
+  if (!(home && clinic)) swaps.push(
+    ['*at home* or in our clinic', pick('*at home*', '*in our clinic*', '*for your recovery*')],
+    ['Licensed physiotherapists who come to your door — or see you at our center. ', pick('Licensed physiotherapists who come to your door. ', 'Licensed physiotherapists who see you at our center. ', '')],
+    ["Not sure if home or clinic is right for you? Message us on WhatsApp and we'll help you choose.", "Questions before you book? Message us on WhatsApp and we'll help."],
+    ['physiotherapy — at home and in our clinic — with', pick('physiotherapy at home, with', 'physiotherapy in our clinic, with', 'physiotherapy, with')],
+    ['will find a home or clinic slot for you', pick('will find a home visit slot for you', 'will find a clinic slot for you', 'will help you')],
+    ['Book a home physiotherapy visit or a clinic session in', pick('Book a home physiotherapy visit in', 'Book a clinic session in', 'Book your visit in')],
+    ['expert physiotherapy at home and in clinic, with', pick('expert physiotherapy at home, with', 'expert physiotherapy in our clinic, with', 'expert physiotherapy, with')],
+    ['Start with physiotherapy at home or in our clinic', pick('Start with physiotherapy at home', 'Start with physiotherapy in our clinic', 'Start with physiotherapy')],
+    ['Physiotherapy at home and in our clinic, backed', pick('Physiotherapy at home, backed', 'Physiotherapy in our clinic, backed', 'Physiotherapy, backed')],
+    ['Choose home or clinic', kinds > 1 ? 'Choose your type of visit' : home ? 'Choose a home visit' : clinic ? 'Choose a clinic visit' : video ? 'Choose a video call' : 'Get in touch']
+  );
+  if (kinds < 3) swaps.push(
+    ['see patients at home, in our clinic and by video.', kinds ? `see patients ${list('and', 'at home', 'in our clinic', 'by video')}.` : 'work together as one team.'],
+    ['Pick a home visit, a clinic session or a video consultation.', kinds > 1 ? `Pick ${list('or', 'a home visit', 'a clinic session', 'a video consultation')}.`
+      : home ? 'We come to you, at the address you give us.' : clinic ? 'See us at our medical center.' : video ? 'Talk to a doctor from your phone or computer.' : "Call or message us on WhatsApp and we'll help you."]
+  );
+  if (!home) swaps.push(
+    ['Home physiotherapy visits available', clinic ? 'Clinic physiotherapy visits available' : 'Message us on WhatsApp to book'],
+    ['Physiotherapist comes to you', 'Licensed physiotherapists'],
+    ['Yes. Choose "Home visit" when you book, pick a time and add your address — a physiotherapist comes to you. You can also book by phone or WhatsApp.',
+      "Yes, but home visits can't be booked online right now. Call or message us on WhatsApp and we'll tell you when they're available."]
+  );
+  return swaps;
+}
+
 const CMS = {
   _p: null,
-  load() { return this._p || (this._p = API.get('/api/content').catch(() => null)); },
+  load() {
+    return this._p || (this._p = Promise.all([API.get('/api/content').catch(() => null), getSiteSettings()]).then(([c, s]) => {
+      if (!c) return null;
+      const swaps = visitPhrases({ home: visitOpen(s, 'home'), clinic: visitOpen(s, 'in_person'), video: s.videoEnabled !== false && visitOpen(s, 'video') });
+      const fit = v => typeof v === 'string' ? swaps.reduce((t, [from, to]) => t.split(from).join(to), v)
+        : Array.isArray(v) ? v.map(fit)
+        : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fit(x)])) : v;
+      return { ...fit(c), seo: c.seo }; // page titles for search engines stay as set
+    }));
+  },
   esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
   rich(text) { return this.esc(text).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>'); },
   paras(text) { return String(text || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${this.rich(p)}</p>`).join(''); },
@@ -276,7 +323,7 @@ async function renderFloatingContact(activePage) {
   const wa = String(s.whatsapp || '971543397906').replace(/\D/g, '');
   const buttons = [];
   if (fb.whatsapp !== false && wa) {
-    const text = encodeURIComponent("Hello Radiant Health Alliance, I'd like to book a physiotherapy session (home or clinic).");
+    const text = encodeURIComponent("Hello Radiant Health Alliance, I'd like to book a physiotherapy session" + (visitOpen(s, 'home') && visitOpen(s, 'in_person') ? ' (home or clinic).' : visitOpen(s, 'home') ? ' at home.' : '.'));
     buttons.push(`<a class="fab fab-wa" href="https://wa.me/${wa}?text=${text}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
       <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.48-8.41"/></svg>
       <span class="fab-label">WhatsApp</span></a>`);

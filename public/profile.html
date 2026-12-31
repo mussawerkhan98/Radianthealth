@@ -117,8 +117,8 @@
       place ? `<span class="sx-fact">${icon('i-pin', 14)}Based in <strong>${esc(place)}</strong></span>` : '',
       p.experienceYears ? `<span class="sx-fact"><strong>${esc(p.experienceYears)}+</strong> years experience</span>` : '',
       p.languages.length ? `<span class="sx-fact">Speaks <strong>${p.languages.map(esc).join(', ')}</strong></span>` : '',
-      p.offersVideo ? `<span class="sx-fact">${icon('i-video', 14)}<strong>Video</strong> consultations</span>` : '',
-      p.offersHomeVisit ? `<span class="sx-fact">${icon('i-home', 14)}<strong>Home</strong> visits</span>` : ''
+      visits.includes('video') ? `<span class="sx-fact">${icon('i-video', 14)}<strong>Video</strong> consultations</span>` : '',
+      visits.includes('home') ? `<span class="sx-fact">${icon('i-home', 14)}<strong>Home</strong> visits</span>` : ''
     ].filter(Boolean).join('');
     const hours = type === 'doctor' && p.workingDays && p.workingDays.length
       ? `<p class="sx-profile-hours">${icon('i-clock', 15)}Available ${daysText(p.workingDays)}, ${t12(p.workingHours.start)} – ${t12(p.workingHours.end)}</p>` : '';

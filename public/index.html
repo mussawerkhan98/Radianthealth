@@ -476,24 +476,6 @@
     if (!visitOpen(s, 'in_person')) document.querySelectorAll('[data-physio-link="clinic"]').forEach(a => a.remove());
   });
 
-  // The headline and intro only mention the kinds of visit that are on. Just the
-  // standard phrases are swapped; wording changed in Admin → Website Content stays.
-  Promise.all([CMS.load(), getSiteSettings()]).then(([content, s]) => {
-    const home = visitOpen(s, 'home'), clinic = visitOpen(s, 'in_person');
-    if (home && clinic) return;
-    const pick = (homeText, clinicText, neither) => home ? homeText : clinic ? clinicText : neither;
-    const swap = (path, standard, text) => {
-      const el = document.querySelector(`[data-c="${path}"]`);
-      const current = CMS.get(content, path) || el.innerHTML.replace(/<\/?em>/g, '*');
-      if (!current.includes(standard)) return;
-      el.innerHTML = CMS.rich(current.replace(standard, text));
-      el.removeAttribute('data-c'); // so the general content step doesn't put the old text back
-    };
-    swap('home.heroTitle', '*at home* or in our clinic', pick('*at home*', '*in our clinic*', '*for your recovery*'));
-    swap('home.heroLead', 'Licensed physiotherapists who come to your door — or see you at our center. ',
-      pick('Licensed physiotherapists who come to your door. ', 'Licensed physiotherapists who see you at our center. ', ''));
-  });
-
   (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const setAll = (sel, text) => document.querySelectorAll(sel).forEach(el => { el.textContent = text; });
@@ -673,8 +655,8 @@
             <span class="sx-doc-spec">${esc(d.specialty)}</span>
             <h3><a href="${profile}">${esc(d.name)}</a></h3>
             ${place ? `<small class="sx-doc-place"><svg width="13" height="13"><use href="#i-pin"/></svg>${esc(place)}</small>` : ''}
-            ${d.offersVideo ? '<span class="sx-doc-badge"><svg width="13" height="13"><use href="#i-video"/></svg>Video visits available</span>' : ''}
-            ${d.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
+            ${bookableVisits(d, s).includes('video') ? '<span class="sx-doc-badge"><svg width="13" height="13"><use href="#i-video"/></svg>Video visits available</span>' : ''}
+            ${bookableVisits(d, s).includes('home') ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
             <div class="sx-doc-actions">
               <a href="${profile}" class="sx-btn sx-btn-soft">View Bio</a>
               ${doctorBookButton(d, s)}
@@ -716,7 +698,7 @@
         document.getElementById('visitEmailText').textContent = s.contactEmail;
         document.getElementById('visitEmail').href = 'mailto:' + s.contactEmail;
       }
-      if (s.videoEnabled) document.getElementById('videoBullet').hidden = false;
+      if (s.videoEnabled && visitOpen(s, 'video')) document.getElementById('videoBullet').hidden = false;
       const loc = s.location;
       const map = document.getElementById('visitMap');
       const showMap = () => { map.hidden = false; document.getElementById('visitBox').classList.remove('no-map'); };

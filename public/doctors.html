@@ -30,7 +30,7 @@
     <ol class="sx-crumbs"><li><a href="/">Home</a></li><li>Doctors</li></ol>
     <span class="sx-eyebrow">Our faculty</span>
     <h1 data-c="doctors.heroTitle">Meet the team <em>behind</em> your care</h1>
-    <p class="sx-lead" data-c="doctors.heroLead">Our doctors see patients in person and by video. Filter by department or country, then book directly.</p>
+    <p class="sx-lead" data-c="doctors.heroLead">Meet our physiotherapists and doctors. Filter by department, then book directly.</p>
     <div class="sx-filters">
       <select id="deptFilter" aria-label="Filter by department">
         <option value="">All Departments</option>
@@ -110,8 +110,8 @@
           <h3><a href="${profile}">${escHtmlD(d.name)}</a></h3>
           ${dept ? `<small class="sx-doc-dept"><a href="${LINKS.department(dept)}">${escHtmlD(dept.name)}</a></small>` : ''}
           ${place ? `<small class="sx-doc-place"><svg width="13" height="13"><use href="#i-pin"/></svg>${escHtmlD(place)}</small>` : ''}
-          ${d.offersVideo ? '<span class="sx-doc-badge"><svg width="13" height="13"><use href="#i-video"/></svg>Video visits available</span>' : ''}
-          ${d.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
+          ${bookableVisits(d, site).includes('video') ? '<span class="sx-doc-badge"><svg width="13" height="13"><use href="#i-video"/></svg>Video visits available</span>' : ''}
+          ${bookableVisits(d, site).includes('home') ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
           <div class="sx-doc-actions">
             <a href="${profile}" class="sx-btn sx-btn-soft">View Profile</a>
             ${doctorBookButton(d, site)}

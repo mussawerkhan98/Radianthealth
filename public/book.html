@@ -130,7 +130,7 @@
         <h2 class="sx-card-title">What happens next</h2>
         <ol class="sx-next">
           <li><span class="n">1</span><div><b>Instant confirmation</b>Your time is reserved as soon as you confirm.</div></li>
-          <li><span class="n">2</span><div><b>Keep your details</b>Your time shows on screen, with a private link for video visits. Add an email and we'll send them to you too.</div></li>
+          <li><span class="n">2</span><div><b>Keep your details</b>Your time shows on screen<span id="videoLinkNote" hidden>, with a private link for video visits</span>. Add an email and we'll send them to you too.</div></li>
           <li><span class="n">3</span><div><b>Change of plans?</b>Cancel from your patient portal or message our front desk.</div></li>
         </ol>
       </div>
@@ -403,6 +403,7 @@
     const h1 = hero.querySelector('h1'), lead = hero.querySelector('.sx-lead');
     await CMS.apply(hero);
     [h1, lead].forEach(el => el.removeAttribute('data-c')); // the page-wide CMS pass must not undo this
+    document.getElementById('videoLinkNote').hidden = !open.includes('video');
     const words = { home: /\bhome\b/i, in_person: /\b(in-)?clinics?\b/i, video: /\bvideo\b/i };
     const outdated = el => Object.keys(words).some(k => !open.includes(k) && words[k].test(el.textContent));
     const join = (home, clinic, video) => {

@@ -59,8 +59,8 @@
           <span class="sx-doc-spec">${esc(doc.specialty)}</span>
           <h3><a href="${profile}">${esc(doc.name)}</a></h3>
           ${place ? `<small class="sx-doc-place">${icon('i-pin', 13)}${esc(place)}</small>` : ''}
-          ${doc.offersVideo ? `<span class="sx-doc-badge">${icon('i-video', 13)}Video visits available</span>` : ''}
-          ${doc.offersHomeVisit ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
+          ${bookableVisits(doc, site).includes('video') ? `<span class="sx-doc-badge">${icon('i-video', 13)}Video visits available</span>` : ''}
+          ${bookableVisits(doc, site).includes('home') ? '<span class="sx-doc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home visits</span>' : ''}
           <div class="sx-doc-actions">
             <a href="${profile}" class="sx-btn sx-btn-soft">View Bio</a>
             ${doctorBookButton(doc, site)}
